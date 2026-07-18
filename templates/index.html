@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>AI Voice Assistant</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+
+</head>
+
+<body>
+
+<div class="container">
+
+    <!-- LEFT PANEL -->
+
+    <div class="left-panel">
+
+        <h2>🤖 AI Voice Assistant</h2>
+
+        <p class="info">
+            Press the Start Call button and speak naturally.
+        </p>
+
+        <div class="status">
+
+            <h3>Status</h3>
+
+            <p id="status">
+                Waiting...
+            </p>
+
+        </div>
+
+        <div class="timer">
+
+            <h3>Call Duration</h3>
+
+            <span id="timer">00:00</span>
+
+        </div>
+
+    </div>
+
+
+
+    <!-- RIGHT PANEL -->
+
+    <div class="right-panel">
+
+        <div class="robot-box">
+
+            <div class="robot">
+
+                🤖
+
+            </div>
+
+        </div>
+
+
+        <div class="buttons">
+
+            <button id="startBtn">
+
+                📞 Start Call
+
+            </button>
+
+            <button id="endBtn">
+
+                📴 End Call
+
+            </button>
+
+            <button id="newBtn">
+
+                🔄 New Conversation
+
+            </button>
+
+        </div>
+
+
+
+        <div class="chat-box">
+
+            <div class="message user">
+
+                <h3>You</h3>
+
+                <p id="userText">
+
+                    Speak something...
+
+                </p>
+
+            </div>
+
+            <div class="message ai">
+
+                <h3>Assistant</h3>
+
+                <p id="aiText">
+
+                    Waiting for your voice...
+
+                </p>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+<script src="{{ url_for('static', filename='script.js') }}"></script>
+
+</body>
+
+</html>
