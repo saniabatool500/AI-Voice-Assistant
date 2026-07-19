@@ -1,25 +1,26 @@
 from gtts import gTTS
-from playsound import playsound
 import os
-import time
+import uuid
 
 
-def speak(text):
+def text_to_speech(text):
 
-    # Har baar nayi file banegi
-    filename = f"response_{int(time.time())}.mp3"
+    # Audio folder create if not exists
+    audio_folder = os.path.join("static", "audio")
+    os.makedirs(audio_folder, exist_ok=True)
 
-    tts = gTTS(text=text, lang="en")
+    # Unique file name
+    filename = f"{uuid.uuid4().hex}.mp3"
 
-    tts.save(filename)
+    file_path = os.path.join(audio_folder, filename)
 
-    try:
-        playsound(filename)
-    except:
-        pass
+    # Convert text to speech
+    tts = gTTS(
+        text=text,
+        lang="en"
+    )
 
-    # Voice chalne ke baad file delete
-    try:
-        os.remove(filename)
-    except:
-        pass
+    tts.save(file_path)
+
+    # Return browser path
+    return f"/static/audio/{filename}"

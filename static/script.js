@@ -1,91 +1,193 @@
-let seconds = 0;
-let timer = null;
+const sendBtn = document.getElementById("send-btn");
+const micBtn = document.getElementById("mic-btn");
+const userInput = document.getElementById("user-input");
+const chatBox = document.getElementById("chat-box");
 
-const timerText = document.getElementById("timer");
-const statusText = document.getElementById("status");
+let currentAudio = null;
+let isListening = false;
 
-const startBtn = document.getElementById("startBtn");
-const endBtn = document.getElementById("endBtn");
-const newBtn = document.getElementById("newBtn");
+// =======================
+// Add Message
+// =======================
 
-function startTimer() {
+function addMessage(text, sender){
 
-    seconds = 0;
+    const div = document.createElement("div");
 
-    clearInterval(timer);
+    div.className = sender + "-message";
 
-    timer = setInterval(function () {
+    div.innerText = text;
 
-        seconds++;
+    chatBox.appendChild(div);
 
-        let min = String(Math.floor(seconds / 60)).padStart(2, "0");
-        let sec = String(seconds % 60).padStart(2, "0");
-
-        timerText.innerHTML = min + ":" + sec;
-
-    }, 1000);
+    chatBox.scrollTop = chatBox.scrollHeight;
 
 }
 
-function stopTimer() {
+// =======================
+// Send Message
+// =======================
 
-    clearInterval(timer);
+async function sendMessage(){
+
+    const message = userInput.value.trim();
+
+    if(message==="") return;
+
+    addMessage(message,"user");
+
+    userInput.value="";
+
+    sendBtn.disabled=true;
+    micBtn.disabled=true;
+
+    try{
+
+        if(currentAudio){
+
+            currentAudio.pause();
+
+            currentAudio.currentTime=0;
+
+        }
+
+        const response = await fetch("/chat",{
+
+            method:"POST",
+
+            headers:{
+
+                "Content-Type":"application/json"
+
+            },
+
+            body:JSON.stringify({
+
+                message:message
+
+            })
+
+        });
+
+        const data = await response.json();
+
+        addMessage(data.reply,"bot");
+
+        if(data.audio){
+
+            currentAudio = new Audio(data.audio);
+
+            currentAudio.play();
+
+            currentAudio.onended=function(){
+
+                sendBtn.disabled=false;
+                micBtn.disabled=false;
+
+            };
+
+        }
+        else{
+
+            sendBtn.disabled=false;
+            micBtn.disabled=false;
+
+        }
+
+    }
+
+    catch(error){
+
+        console.log(error);
+
+        addMessage("Server Error","bot");
+
+        sendBtn.disabled=false;
+        micBtn.disabled=false;
+
+    }
 
 }
 
+// =======================
+// Buttons
+// =======================
 
-startBtn.onclick = function () {
+sendBtn.onclick = sendMessage;
 
-    statusText.innerHTML = "🎤 Listening...";
+userInput.addEventListener("keypress",function(e){
 
-    startTimer();
+    if(e.key==="Enter"){
 
-    fetch("/start", {
-        method: "POST"
-    })
+        sendMessage();
 
-    .then(response => response.json())
+    }
 
-    .then(data => {
+});
 
-        document.getElementById("userText").innerHTML = data.user;
+// =======================
+// Speech Recognition
+// =======================
 
-        document.getElementById("aiText").innerHTML = data.assistant;
+const SpeechRecognition =
+window.SpeechRecognition ||
+window.webkitSpeechRecognition;
 
-        statusText.innerHTML = "🤖 Speaking...";
+if(SpeechRecognition){
 
-        stopTimer();
+    const recognition = new SpeechRecognition();
 
-    })
+    recognition.lang="en-US";
 
-    .catch(function () {
+    recognition.interimResults=false;
 
-        statusText.innerHTML = "❌ Error";
+    recognition.continuous=false;
 
-        stopTimer();
+    recognition.maxAlternatives=1;
 
-    });
+    micBtn.onclick=function(){
 
-};
+        if(isListening) return;
 
+        isListening=true;
 
-endBtn.onclick = function () {
+        micBtn.innerHTML="🎙️";
 
-    stopTimer();
+        recognition.start();
 
-    statusText.innerHTML = "📴 Call Ended";
+    };
 
-};
+    recognition.onresult=function(event){
 
+        userInput.value=event.results[0][0].transcript;
 
-newBtn.onclick = function () {
+        isListening=false;
 
-    document.getElementById("userText").innerHTML = "Speak something...";
+        micBtn.innerHTML="🎤";
 
-    document.getElementById("aiText").innerHTML = "Waiting for your voice...";
+        sendMessage();
 
-    statusText.innerHTML = "Waiting...";
+    };
 
-    timerText.innerHTML = "00:00";
+    recognition.onerror=function(){
 
-};
+        isListening=false;
+
+        micBtn.innerHTML="🎤";
+
+    };
+
+    recognition.onend=function(){
+
+        isListening=false;
+
+        micBtn.innerHTML="🎤";
+
+    };
+
+}
+else{
+
+    alert("Speech Recognition is not supported in this browser.");
+
+}

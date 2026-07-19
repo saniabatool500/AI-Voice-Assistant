@@ -1,5 +1,5 @@
-.env
 __pycache__/
 *.pyc
-input.wav
-response_*.mp3
+.env
+static/audio/
+.venv/

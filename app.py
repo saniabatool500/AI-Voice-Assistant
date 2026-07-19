@@ -1,10 +1,7 @@
-from flask import Flask, render_template, jsonify
-import threading
-
-from record import record_audio
-from stt import speech_to_text
-from chatbot import ask_ai
-from tts import speak
+from flask import Flask, render_template, request, jsonify
+from llm import get_ai_response
+from tts import text_to_speech
+import os
 
 app = Flask(__name__)
 
@@ -14,53 +11,43 @@ def home():
     return render_template("index.html")
 
 
-@app.route("/start", methods=["POST"])
-def start():
+@app.route("/chat", methods=["POST"])
+def chat():
 
     try:
-        # 1. Record user voice
-        record_audio()
 
-        # 2. Convert speech to text
-        user_text = speech_to_text("input.wav")
+        data = request.get_json()
 
-        # 3. Get AI response
-        ai_text = ask_ai(user_text)
+        user_message = data.get("message", "").strip()
 
-        # 4. Speak in background
-        threading.Thread(
-            target=speak,
-            args=(ai_text,),
-            daemon=True
-        ).start()
+        if user_message == "":
+            return jsonify({
+                "reply": "Please type something first."
+            })
 
-        # 5. Send text to browser
+        # AI Response
+        ai_reply = get_ai_response(user_message)
+
+        # Convert AI reply to voice
+        audio_file = text_to_speech(ai_reply)
+
         return jsonify({
-            "success": True,
-            "user": user_text,
-            "assistant": ai_text
+
+            "reply": ai_reply,
+
+            "audio": audio_file
+
         })
 
     except Exception as e:
 
         return jsonify({
-            "success": False,
-            "error": str(e)
+
+            "reply": str(e)
+
         })
 
 
-@app.route("/new", methods=["GET"])
-def new():
-
-    return jsonify({
-        "success": True,
-        "user": "",
-        "assistant": ""
-    })
-
-
 if __name__ == "__main__":
-    app.run(
-        debug=True,
-        threaded=True
-    )
+
+    app.run(debug=True)
